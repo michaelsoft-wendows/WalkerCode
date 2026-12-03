@@ -1,48 +1,67 @@
-import time
-from machine import Pin, PWM, ADC
+import uasyncio as asyncio
+import aioble
+import bluetooth
+from WalkerCode.drive import Driver
 from ota import OTAUpdater
 from WIFI_CONFIG import SSID, PASSWORD
 
-firmware_url = "https://raw.githubusercontent.com/michaelsoft-wendows/WalkerCode/"
-
-ota_updater = OTAUpdater(SSID, PASSWORD, firmware_url, "main.py")
+# Check for OTA updates
+firmware_url = f"https://github.com/michaelsoft-wendows/WalkerCode/main/"
+ota_updater = OTAUpdater(firmware_url, "main.py", "drive.py")
 ota_updater.download_and_install_update_if_available()
 
-led = Pin("LED", Pin.OUT)
+SERVICE_UUID = bluetooth.UUID("2e8c1342-8413-4c7b-801e-188148dd6ef0")
+COMMAND_UUID = bluetooth.UUID("2e8c1342-8413-4c7b-801e-188148dd6ef1")
 
-pwmPinFR = Pin(21, Pin.OUT)
-inFR1 = Pin(20, Pin.OUT)
-inFR2 = Pin(19, Pin.OUT)
+ADV_INTERVAL_US = 250_000
 
-pwmPinFL = Pin(10)
-inFL1 = Pin(11, Pin.OUT)
-inFL2 = Pin(12, Pin.OUT)
+motor_service = aioble.Service(SERVICE_UUID)
+command_char = aioble.Characteristic(
+    motor_service,
+    COMMAND_UUID,
+    write=True,
+    write_no_response=True,  # lower latency for motor control
+    capture=True,            # lets us await incoming writes
+)
+aioble.register_services(motor_service)
 
-pwmPinBR = Pin(6)
-inBR1 = Pin(7, Pin.OUT)
-inBR2 = Pin(8, Pin.OUT)
+walker = Driver()
 
-pwmPinBL = Pin(2)
-inBL1 = Pin(3, Pin.OUT)
-inBL2 = Pin(4, Pin.OUT)
+async def handle_commands():
+    while True:
+        connection, data = await command_char.written()
+        if len(data) == 1:
+            if data == b'f':
+                print("Moving forward")
+                walker.forward()
+                await asyncio.sleep(1)
+                walker.stop()
+            elif data == b's':
+                print("Stopping")
+                walker.stop()
+            elif data == b'o':
+                print("Turning off motors")
+                walker.hard_stop()
+            else:
+                print("Unknown command:", data)
+        
+async def advertise():
+    while True:
+        try:
+            async with await aioble.advertise(
+                ADV_INTERVAL_US,
+                name="PicoRemote",
+                services=[SERVICE_UUID],
+            ) as connection:
+                print("Connected:", connection.device)
+                await connection.disconnected()
+                print("Disconnected")
+                walker.stop()
+        except asyncio.CancelledError:
+            return
 
 
-pwmFR = PWM(pwmPinFR, freq = 1000, duty_u16 = 8192)
-pwmFL = PWM(pwmPinFL, freq = 1000, duty_u16 = 8192)
-pwmBR = PWM(pwmPinBR, freq = 1000, duty_u16 = 8192)
-pwmBL = PWM(pwmPinBL, freq = 1000, duty_u16 = 8192)
+async def main():
+    await asyncio.gather(advertise(), handle_commands())
 
-inFR1.on()
-inFL2.on()
-inBR1.on()
-inBL2.on()
-
-duty = 1
-
-def drive(FR,FL,BR,BL):
-    pwmFR.duty_u16(int(65535*FR))
-    pwmFL.duty_u16(int(65535*FL))
-    pwmBR.duty_u16(int(65535*BR))
-    pwmBL.duty_u16(int(65535*BL))
-
-drive(1,1,1,1)
+asyncio.run(main())
