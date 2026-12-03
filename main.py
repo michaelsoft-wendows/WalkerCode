@@ -1,7 +1,7 @@
 import uasyncio as asyncio
 import aioble
 import bluetooth
-from WalkerCode.drive import Driver
+from drive import Driver
 from ota import OTAUpdater
 from WIFI_CONFIG import SSID, PASSWORD
 
