@@ -36,6 +36,7 @@ status_char = aioble.Characteristic(
 aioble.register_services(motor_service)
 
 walker = Driver()
+walker.test_forward()
 
 async def handle_commands():
     while True:
