@@ -7,7 +7,7 @@ from WIFI_CONFIG import SSID, PASSWORD
 
 # Check for OTA updates
 firmware_url = f"https://github.com/michaelsoft-wendows/WalkerCode/main/"
-ota_updater = OTAUpdater(firmware_url, "main.py", "drive.py")
+ota_updater = OTAUpdater(firmware_url, SSID, PASSWORD, "main.py", "drive.py")
 ota_updater.download_and_install_update_if_available()
 
 SERVICE_UUID = bluetooth.UUID("2e8c1342-8413-4c7b-801e-188148dd6ef0")
