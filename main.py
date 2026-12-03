@@ -74,7 +74,7 @@ async def advertise():
 async def report_status():
     while True:
         # Pack into bytes: unsigned 16-bit value (little-endian)
-        status_char.write(struct.pack("c", "A"), send_update=True)
+        status_char.write(struct.pack("<H", 1), send_update=True)
         await asyncio.sleep_ms(200)  # 5 updates per second
 
 async def main():

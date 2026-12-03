@@ -59,8 +59,8 @@ class Driver:
         self.drive(1, 1, 1, 1)
 
     def test_forward(self):
-        self.drive(1, 1, 1, 1)
-        time.sleep(1)
+        self.drive(0.75, 0.75, 0.75, 0.75)
+        time.sleep(0.3)
         self.hard_stop()
     
     def stop(self):
