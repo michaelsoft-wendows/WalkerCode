@@ -25,7 +25,7 @@ class Driver:
         self.pwmBR = PWM(self.pwmPinBR, freq = 1000, duty_u16 = 8192)
         self.pwmBL = PWM(self.pwmPinBL, freq = 1000, duty_u16 = 8192)
 
-        self.led = Pin(25, Pin.OUT)
+        self.led = Pin("LED", Pin.OUT)
         self.led.on()
 
         for _ in range(3):
