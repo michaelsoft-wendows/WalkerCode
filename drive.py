@@ -83,6 +83,8 @@ class Driver:
         self.drive(value, value, value, value)
 
     def test_forward(self):
+        self.motors_pos(1)
+        self.motors_neg(0)
         self.drive(0.75, 0.75, 0.75, 0.75)
         time.sleep(0.3)
         self.hard_stop()
