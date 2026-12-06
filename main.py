@@ -2,14 +2,44 @@ import uasyncio as asyncio
 import aioble
 import bluetooth
 import struct
+import network
+import time
 from drive import Driver
 from ota import OTAUpdater
 from WIFI_CONFIG import SSID, PASSWORD
 
-# Check for OTA updates
-firmware_url = f"https://github.com/michaelsoft-wendows/WalkerCode/main/"
-ota_updater = OTAUpdater(firmware_url, SSID, PASSWORD, "main.py", "drive.py")
-ota_updater.download_and_install_update_if_available()
+wlan = network.WLAN(network.STA_IF)
+
+def connect():
+    """Return True on successful connection, otherwise False"""
+    wlan.active(True)
+    wlan.config(pm = 0xa11140) # Disable power-save mode
+    wlan.connect(SSID, PASSWORD)
+
+    max_wait = 10
+    while max_wait > 0:
+        if wlan.status() < 0 or wlan.status() >= 3:
+            print("wlan.status =", wlan.status())
+            break
+        max_wait -= 1
+        print('waiting for connection...')
+        time.sleep(1)
+
+    if not wlan.isconnected():
+        return False
+    else:
+        print('connected')
+        status = wlan.ifconfig()
+        print('ip = ' + status[0])
+        return True
+
+if connect():
+    print("Connected to WiFi")
+    firmware_url = f"https://github.com/michaelsoft-wendows/WalkerCode/main/"
+    ota_updater = OTAUpdater(firmware_url, SSID, PASSWORD, "main.py", "drive.py")
+    ota_updater.download_and_install_update_if_available()
+else:
+    pass
 
 SERVICE_UUID = bluetooth.UUID("2e8c1342-8413-4c7b-801e-188148dd6ef0")
 COMMAND_UUID = bluetooth.UUID("2e8c1342-8413-4c7b-801e-188148dd6ef1")
@@ -45,7 +75,7 @@ async def handle_commands():
             if data == b'f':
                 print("Moving forward")
                 walker.forward()
-                await asyncio.sleep(1)
+                await asyncio.sleep(5)
                 walker.stop()
             elif data == b's':
                 print("Stopping")
@@ -53,6 +83,16 @@ async def handle_commands():
             elif data == b'o':
                 print("Turning off motors")
                 walker.hard_stop()
+            elif data == b'l':
+                print("Turning left")
+                walker.left()
+                await asyncio.sleep(1)
+                walker.stop()
+            elif data == b'r':
+                print("Turning right")
+                walker.right()
+                await asyncio.sleep(1)
+                walker.stop()
             else:
                 print("Unknown command:", data)
         

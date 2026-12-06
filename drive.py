@@ -47,16 +47,40 @@ class Driver:
         self.inBR2.value(value)
         self.inBL1.value(value)
 
+    def motors_block(self, side, mode):
+        if mode == 1:
+            pos = 1
+            neg = 0
+        elif mode == -1:
+            pos = 0
+            neg = 1
+        else:
+            pos = 0
+            neg = 0
+
+        if side == "FL":
+            self.inFL1.value(pos)
+            self.inFL2.value(neg)
+        elif side == "FR":
+            self.inFR1.value(pos)
+            self.inFR2.value(neg)
+        elif side == "BL":
+            self.inBL1.value(pos)
+            self.inBL2.value(neg)
+        elif side == "BR":
+            self.inBR1.value(pos)
+            self.inBR2.value(neg)
+
     def drive(self, FR,FL,BR,BL):
-        self.motors_pos(1)
-        self.motors_neg(0)
         self.pwmFR.duty_u16(int(65535*FR))
         self.pwmFL.duty_u16(int(65535*FL))
         self.pwmBR.duty_u16(int(65535*BR))
         self.pwmBL.duty_u16(int(65535*BL))
     
-    def forward(self):
-        self.drive(1, 1, 1, 1)
+    def forward(self, value = 0.7):
+        self.motors_pos(1)
+        self.motors_neg(0)
+        self.drive(value, value, value, value)
 
     def test_forward(self):
         self.drive(0.75, 0.75, 0.75, 0.75)
@@ -70,3 +94,17 @@ class Driver:
         self.drive(0, 0, 0, 0)
         self.motors_pos(0)
         self.motors_neg(0)
+
+    def left(self, value = 0.7):
+        self.motors_block("FL", -1)
+        self.motors_block("FR", 1)
+        self.motors_block("BL", -1)
+        self.motors_block("BR", 1)
+        self.drive(value, value, value, value)
+
+    def right(self, value = 0.7):
+        self.motors_block("FL", 1)
+        self.motors_block("FR", -1)
+        self.motors_block("BL", 1)
+        self.motors_block("BR", -1)
+        self.drive(value, value, value, value)
